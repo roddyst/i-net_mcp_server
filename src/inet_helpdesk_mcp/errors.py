@@ -39,6 +39,12 @@ class ApiError(HelpdeskError):
                 " Check the access token and make sure the user has the "
                 '"Web API" permission in the i-net HelpDesk.'
             )
+        elif status_code == 404 and path.startswith("/api/knowledgebase"):
+            hint = (
+                " The article does not exist (or is not visible to this user), or this "
+                "HelpDesk has no knowledge base Web-API: it is documented for version "
+                "26.10, older versions may lack it."
+            )
         elif status_code == 404:
             hint = " The ticket, step or endpoint does not exist (or is not visible to this user)."
         super().__init__(

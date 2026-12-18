@@ -86,6 +86,19 @@ def build_parser() -> argparse.ArgumentParser:
         help="Only expose reading tools; every tool that changes tickets is hidden.",
     )
     parser.add_argument(
+        "--kb-read",
+        action="store_true",
+        help="Offer the tools that search and read knowledge base articles.",
+    )
+    parser.add_argument(
+        "--kb-write",
+        action="store_true",
+        help=(
+            "Offer the tools that create and change knowledge base articles. "
+            "Has no effect together with --read-only."
+        ),
+    )
+    parser.add_argument(
         "--allow-url-header",
         action="store_true",
         help="Let clients select the HelpDesk server with an X-Inet-Base-Url header.",
@@ -238,6 +251,10 @@ def settings_from_args(args: argparse.Namespace) -> Settings:
         updates["ca_bundle"] = args.ca_bundle
     if args.read_only:
         updates["read_only"] = True
+    if args.kb_read:
+        updates["kb_read"] = True
+    if args.kb_write:
+        updates["kb_write"] = True
     if args.allow_url_header:
         updates["allow_url_header"] = True
         updates["url_header_explicit"] = True

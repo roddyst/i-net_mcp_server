@@ -177,7 +177,14 @@ Fertige systemd-Unit, Env-File und Schritt-für-Schritt-Anleitung dafür:
 | `apply_ticket_action` | `POST /api/ticket/<id>/apply` | Ticketaktion ausführen, liefert die Id des neuen Bearbeitungsschritts. |
 | `find_unauthorized_tickets` | `GET /api/ticket/<id>` je Id | Findet Anfragen in Status 0, die `search_tickets` nie liefert, indem ein Id-Bereich abgetastet wird (max. 500). |
 | `ticket_statistics` | Suche + `GET /api/ticket/<id>` | Zählt die Treffer einer Suchphrase je Feld, z. B. Status oder Priorität (max. 500 Tickets). |
+| `search_knowledge_base` ⁴ | `GET /api/knowledgebase/articles` | Artikel der Wissensdatenbank suchen (`query`, `category_id`, `language`, `limit` bis 100). |
+| `get_knowledge_base_article` ⁴ | `GET /api/knowledgebase/articles/<id>` | Einen Artikel mit Problem und Lösung lesen. |
+| `create_knowledge_base_article` ⁵ | `POST /api/knowledgebase/articles` | Artikel anlegen, ohne andere Angabe im Status `INREVIEW`. |
+| `update_knowledge_base_article` ⁵ | `PATCH /api/knowledgebase/articles/<id>` | Nur die angegebenen Werte eines Artikels ändern. |
 | *Aktions-Tools* | `POST /api/ticket/<id>/apply` | Ein eigenes Tool je Ticketaktion, siehe unten. |
+
+⁴ nur mit `INET_KB_READ=true`, ⁵ nur mit `INET_KB_WRITE=true`, siehe
+[Wissensdatenbank](#wissensdatenbank).
 
 Alle schreibenden Tools werden mit `--read-only` gar nicht erst registriert —
 sinnvoll, wenn ein Agent nur lesen können soll.
@@ -266,6 +273,24 @@ und wiederholt die Anfrage bei 401 mit `INET_WEB_USERNAME`/`INET_WEB_PASSWORD`
 Dienstkonto mit Leserechten verwenden. Der Schritt wird immer zuerst mit den
 Zugangsdaten des Aufrufs gelesen, damit nur Anhänge sichtbarer Tickets geladen
 werden, und nur `url`s unterhalb von `Attachments/` werden angefragt.
+
+### Wissensdatenbank
+
+Die Tools für die Wissensdatenbank sind standardmäßig aus und werden getrennt
+eingeschaltet, danach den Server neu starten:
+
+```bash
+INET_KB_READ=true     # Artikel suchen und lesen
+INET_KB_WRITE=true    # Artikel anlegen und ändern
+```
+
+* Die zugehörige Web-API ist für HelpDesk 26.10 dokumentiert; ältere Versionen
+  kennen sie möglicherweise nicht und antworten dann mit HTTP 404.
+* `INET_READ_ONLY=true` blendet die schreibenden Tools auch bei
+  `INET_KB_WRITE=true` aus; `INET_DRY_RUN=true` gilt für sie ebenfalls.
+* Artikel löschen kann der Server bewusst nicht.
+* Die Ticketaktion `add_to_knowledge_base` (-4) hängt nicht an diesen Schaltern.
+  Sie lässt sich mit `INET_DENIED_ACTIONS=-4` sperren.
 
 ### Typischer Ablauf
 
@@ -381,6 +406,8 @@ Kommandozeile gewinnt.
 | `INET_VERIFY_TLS` | `--no-verify-tls` | `true` | TLS-Zertifikat des HelpDesk prüfen |
 | `INET_CA_BUNDLE` | `--ca-bundle` | – | PEM-Datei mit den CA-Zertifikaten, denen vertraut wird (interne Firmen-CA) |
 | `INET_READ_ONLY` | `--read-only` | `false` | Schreibende Tools ausblenden |
+| `INET_KB_READ` | `--kb-read` | `false` | Tools zum Suchen und Lesen der Wissensdatenbank anbieten |
+| `INET_KB_WRITE` | `--kb-write` | `false` | Tools zum Anlegen und Ändern von Artikeln anbieten (nicht mit `INET_READ_ONLY`) |
 | `INET_ALLOW_URL_HEADER` | `--allow-url-header` | nur ohne `INET_BASE_URL` | `X-Inet-Base-Url`-Header erlauben |
 | `INET_IGNORE_CLIENT_AUTH` | `--ignore-client-auth` | `false` | `Authorization`-Header der Clients ignorieren und immer die konfigurierten Zugangsdaten verwenden |
 | `INET_ATTACHMENT_DIR` | `--attachment-dir` | – | Verzeichnis, aus dem Anhänge per Dateipfad gelesen werden dürfen (nur stdio; mehrere mit `:` trennen bzw. den Schalter wiederholen) |
