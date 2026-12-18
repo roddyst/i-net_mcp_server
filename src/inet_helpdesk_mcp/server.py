@@ -20,6 +20,12 @@ from .attachments import MAX_ATTACHMENT_BYTES, Attachment, prepare_attachments
 from .client import ClientPool, HelpdeskClient, path_segment
 from .config import RequestConfig, Settings, resolve_request_config
 from .errors import ApiError, HelpdeskError
+from .kb_tools import (
+    READ_INSTRUCTIONS,
+    WRITE_INSTRUCTIONS,
+    register_kb_read_tools,
+    register_kb_write_tools,
+)
 from .normalize import html_to_text, normalize_record, truncate
 from .policy import canonical_action_id
 
@@ -225,9 +231,16 @@ def build_server(settings: Settings) -> MCPServer:
     """Create the MCP server for the given settings.
 
     Write tools (`create_ticket`, `apply_ticket_action`) are only registered when
-    the server does not run in read-only mode.
+    the server does not run in read-only mode, the knowledge base tools only when
+    they are switched on.
     """
     tools = HelpdeskTools(settings)
+    kb_write = settings.kb_write and not settings.read_only
+    instructions = INSTRUCTIONS
+    if settings.kb_read:
+        instructions += READ_INSTRUCTIONS
+    if kb_write:
+        instructions += WRITE_INSTRUCTIONS
 
     @asynccontextmanager
     async def lifespan(_server: MCPServer) -> AsyncIterator[dict[str, Any]]:
@@ -240,7 +253,7 @@ def build_server(settings: Settings) -> MCPServer:
         name="i-net-helpdesk",
         title="i-net HelpDesk",
         version=__version__,
-        instructions=INSTRUCTIONS,
+        instructions=instructions,
         lifespan=lifespan,
     )
 
@@ -260,6 +273,8 @@ def build_server(settings: Settings) -> MCPServer:
             "version": __version__,
             "transport": settings.transport,
             "read_only": settings.read_only,
+            "knowledge_base_read": settings.kb_read,
+            "knowledge_base_write": kb_write,
             "dry_run": settings.dry_run,
             "normalize": settings.normalize,
             "retries": settings.retries,
@@ -773,6 +788,9 @@ def build_server(settings: Settings) -> MCPServer:
             },
         }
 
+    if settings.kb_read:
+        register_kb_read_tools(server, tools)
+
     if settings.read_only:
         return server
 
@@ -888,6 +906,8 @@ def build_server(settings: Settings) -> MCPServer:
         )
 
     register_action_tools(server, tools)
+    if kb_write:
+        register_kb_write_tools(server, tools)
 
     return server
 

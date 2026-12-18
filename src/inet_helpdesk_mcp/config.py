@@ -190,6 +190,10 @@ class Settings:
     client_key: str | None = field(default=None, repr=False)
     ignore_client_auth: bool = False
     read_only: bool = False
+    #: Offer the reading / writing knowledge base tools. Off by default: older
+    #: HelpDesk versions lack that Web-API. read_only also hides the writing ones.
+    kb_read: bool = False
+    kb_write: bool = False
     default_locale: str = "en"
     #: Reshape Web-API answers for the agent (display values, ISO timestamps,
     #: HTML steps as text). Single tool calls can still ask for raw output.
@@ -252,6 +256,8 @@ class Settings:
             allow_url_header=bool(allow_url_header),
             ignore_client_auth=bool(_env_bool("IGNORE_CLIENT_AUTH")),
             read_only=bool(_env_bool("READ_ONLY")),
+            kb_read=bool(_env_bool("KB_READ")),
+            kb_write=bool(_env_bool("KB_WRITE")),
             default_locale=_env("LOCALE") or "en",
             normalize=True if normalize is None else normalize,
             retries=retries if retries is not None else 2,
@@ -421,6 +427,7 @@ class Settings:
             f"transport={self.transport} "
             f"base_url={self.base_url or '<from X-Inet-Base-Url header>'} "
             f"auth={auth} read_only={self.read_only} dry_run={self.dry_run} "
+            f"kb_read={self.kb_read} kb_write={self.kb_write and not self.read_only} "
             f"normalize={self.normalize} retries={self.retries} "
             f"tls={self.describe_tls()}"
         )

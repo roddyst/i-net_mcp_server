@@ -35,6 +35,9 @@ RETRY_BACKOFF_SECONDS = 0.5
 AttachmentUpload = tuple[dict[str, Any], bytes]
 
 
+#: Collection endpoint of the knowledge base articles.
+KB_ARTICLES_PATH = "/api/knowledgebase/articles"
+
 #: Longest ticket or step id that is put into a request path.
 MAX_ID_LENGTH = 128
 
@@ -232,6 +235,50 @@ class HelpdeskClient:
             f"/api/ticket/{path_segment(ticket_id)}/steps/{path_segment(step_id, 'step id')}",
             params={"fields": fields},
         )
+
+    # -- knowledge base endpoints ------------------------------------------
+
+    async def search_articles(
+        self,
+        query: str | None = None,
+        *,
+        category_id: int | None = None,
+        language: str | None = None,
+        limit: int | None = None,
+    ) -> Any:
+        """GET /api/knowledgebase/articles"""
+        return await self._request(
+            "GET",
+            KB_ARTICLES_PATH,
+            params={
+                "query": query or None,
+                "categoryId": category_id,
+                "language": language or None,
+                "limit": limit,
+            },
+        )
+
+    async def get_article(self, article_id: str, *, fields: str | None = None) -> Any:
+        """GET /api/knowledgebase/articles/<article-id>"""
+        return await self._request(
+            "GET",
+            f"{KB_ARTICLES_PATH}/{path_segment(article_id, 'article id')}",
+            params={"fields": fields},
+        )
+
+    async def create_article(self, payload: Mapping[str, Any]) -> Any:
+        """POST /api/knowledgebase/articles"""
+        return await self._request("POST", KB_ARTICLES_PATH, json=dict(payload))
+
+    async def update_article(self, article_id: str, payload: Mapping[str, Any]) -> Any:
+        """PATCH /api/knowledgebase/articles/<article-id>"""
+        return await self._request(
+            "PATCH",
+            f"{KB_ARTICLES_PATH}/{path_segment(article_id, 'article id')}",
+            json=dict(payload),
+        )
+
+    # -- attachments and writing ticket endpoints --------------------------
 
     async def download_attachment(
         self,
